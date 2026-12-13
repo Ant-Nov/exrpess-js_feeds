@@ -1,0 +1,6 @@
+node_modules
+.env
+
+# keep the images folder, ignore the uploaded files inside
+images/*
+!images/.gitkeep

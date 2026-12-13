@@ -13,7 +13,6 @@ if (fs.existsSync(envPath)) {
   process.loadEnvFile(envPath);
 }
 
-export const NODE_ENV = process.env.NODE_ENV || 'development';
 export const PORT = Number(process.env.PORT);
 export const CORS_ORIGIN = process.env.CORS_ORIGIN;
 

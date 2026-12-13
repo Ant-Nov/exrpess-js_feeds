@@ -1,5 +1,7 @@
 **Live demo:** https://react-feeds.vercel.app/
 
+> **Note:** the API is hosted on Render's free plan. The service goes to sleep after about 15 minutes without requests, so the first request after a pause (for example, signing up or logging in) can take up to a minute while the server wakes up. After that, responses are fast again. Please be patient on the first load.
+
 # Feeds API
 
 A backend for a simple social feed app, built as a learning project. Users can sign up, log in, and create, view, edit and delete their own posts with an image. The API is consumed by a React frontend (the live demo above).

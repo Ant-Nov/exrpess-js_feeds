@@ -22,6 +22,7 @@ The current implementation exposes a **GraphQL API**. The original **REST API** 
 | File uploads | Multer (images stored on local disk) |
 | Security | Helmet, CORS |
 | Real time (legacy) | Socket.IO |
+| Testing | Vitest (with V8 coverage), Supertest, mongodb-memory-server |
 | Dev tooling | Nodemon |
 
 Hosting: the API runs on Render, the database on MongoDB Atlas, and the frontend on Vercel.
@@ -39,7 +40,8 @@ Hosting: the API runs on Render, the database on MongoDB Atlas, and the frontend
 ## Project structure
 
 ```
-app.js                  Entry point: Express, middleware, Apollo Server, DB connection
+app.js                  Express app and middleware (no side effects, safe to import in tests)
+server.js               Entry point: DB connection, Apollo Server, app.listen
 graphql/
   index.js              Combines type definitions and resolvers
   type-defs/            GraphQL schemas (auth, post, user)
@@ -131,6 +133,23 @@ JWT_EXPIRES_IN=1h
 CORS_ORIGIN=http://localhost:5173
 RESET_DB_ON_START=false
 ```
+
+## Automated tests
+
+The project includes tests for some key aspects, **just to show** how they can be tested. They are examples, not full coverage of the application.
+
+| Test file | What it shows |
+|---|---|
+| [middleware/is-auth.test.js](middleware/is-auth.test.js) | Unit testing the REST auth middleware with mocks and spies |
+| [models/user.test.js](models/user.test.js) | Mongoose model validation, default values and unique email |
+| [routes/auth.test.js](routes/auth.test.js) | HTTP testing of the REST signup route with Supertest |
+| [graphql/resolvers/auth.resolvers.test.js](graphql/resolvers/auth.resolvers.test.js) | Testing the GraphQL signup mutation with Apollo Server's `executeOperation` |
+
+```bash
+npm test         # Vitest with a coverage report (watch mode in an interactive terminal)
+```
+
+Tests use an in-memory MongoDB (`mongodb-memory-server`), so your real database is not touched. The first run may take longer because it downloads a MongoDB binary.
 
 ## Testing the API without the frontend
 

@@ -5,13 +5,13 @@
   "license": "ISC",
   "author": "",
   "type": "module",
-  "main": "server.js",
+  "main": "server.ts",
   "engines": {
     "node": "^24.14.1"
   },
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node server.ts",
+    "dev": "nodemon --exec node server.ts",
     "test": "vitest --coverage"
   },
   "dependencies": {
@@ -33,10 +33,19 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.1",
+    "@graphql-codegen/typescript": "^7.0.3",
+    "@graphql-codegen/typescript-resolvers": "^7.0.1",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

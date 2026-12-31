@@ -12,9 +12,11 @@ The current implementation exposes a **GraphQL API**. The original **REST API** 
 
 | Area | Technology |
 |---|---|
-| Runtime | Node.js 24 (ES modules) |
+| Language | TypeScript (strict mode) |
+| Runtime | Node.js 24 (ES modules, runs `.ts` files directly) |
 | Web framework | Express 5 |
-| API | GraphQL via Apollo Server 5 (`@as-integrations/express5`) |
+| API | GraphQL via Apollo Server 5 (`@as-integrations/express5`), schemas merged with `@graphql-tools/merge` |
+| Type generation | GraphQL Code Generator (`typescript`, `typescript-resolvers`) |
 | Database | MongoDB with Mongoose |
 | Authentication | JSON Web Tokens (`jsonwebtoken`) |
 | Password hashing | Argon2 (`argon2`) |
@@ -23,7 +25,7 @@ The current implementation exposes a **GraphQL API**. The original **REST API** 
 | Security | Helmet, CORS |
 | Real time (legacy) | Socket.IO |
 | Testing | Vitest (with V8 coverage), Supertest, mongodb-memory-server |
-| Dev tooling | Nodemon |
+| Dev tooling | TypeScript compiler (type checking), Nodemon |
 
 Hosting: the API runs on Render, the database on MongoDB Atlas, and the frontend on Vercel.
 
@@ -40,24 +42,54 @@ Hosting: the API runs on Render, the database on MongoDB Atlas, and the frontend
 ## Project structure
 
 ```
-app.js                  Express app and middleware (no side effects, safe to import in tests)
-server.js               Entry point: DB connection, Apollo Server, app.listen
+app.ts                  Express app and middleware (no side effects, safe to import in tests)
+server.ts               Entry point: DB connection, Apollo Server, app.listen
 graphql/
-  index.js              Combines type definitions and resolvers
+  index.ts              Combines type definitions and resolvers
+  base.type-defs.ts     Empty root Query and Mutation types
   type-defs/            GraphQL schemas (auth, post, user)
   resolvers/            Resolvers (auth, post, user)
-  context.js            Reads and verifies the JWT, puts userId into the context
-  format-error.js       Error formatting
-database/db.js          MongoDB connection
+  context.ts            Reads and verifies the JWT, puts userId into the context
+  format-error.ts       Error formatting
+  types.generated.ts    Types generated from the schema (do not edit by hand)
+database/db.ts          MongoDB connection
 models/                 Mongoose models (User, Post)
 middleware/             CORS, image upload (Multer), REST auth check
-controllers/upload.js   Handler for the image upload endpoint
-shared/env.js           Reads environment variables
+controllers/upload.ts   Handler for the image upload endpoint
+shared/env.ts           Reads environment variables
 utils/                  Helpers (file removal, root directory, DNS fix, ...)
+types/express.d.ts      Adds userId to the Express Request type
+test/setup.ts           In-memory MongoDB setup for tests
 images/                 Uploaded images (contents are git-ignored)
 routes/, controllers/   Legacy REST code (see below)
-utils/socket.js         Legacy Socket.IO code (see below)
+utils/socket.ts         Legacy Socket.IO code (see below)
+tsconfig.json           TypeScript settings
+codegen.yml             GraphQL Code Generator settings
 ```
+
+## TypeScript
+
+Node.js 24 removes the types and runs the `.ts` files directly, so there is no build step. Node does **not** check the types, so run the check separately:
+
+```bash
+npx tsc --noEmit
+```
+
+The settings in [tsconfig.json](tsconfig.json) keep the code compatible with this:
+
+- `erasableSyntaxOnly`: no syntax that needs compiling, such as `enum` or parameter properties
+- `verbatimModuleSyntax`: types must be imported with `import type`
+- `rewriteRelativeImportExtensions`: relative imports use the `.ts` extension
+
+### GraphQL types
+
+Resolver types in `graphql/types.generated.ts` are generated from the schemas. After changing a file in `graphql/type-defs/`, regenerate them:
+
+```bash
+npx graphql-codegen
+```
+
+The configuration is in [codegen.yml](codegen.yml).
 
 ## API overview
 
@@ -85,9 +117,9 @@ The project started as a REST API and was later migrated to GraphQL. The old imp
 
 - `routes/`: Express routers (`auth`, `feeds`, `user`)
 - `controllers/`: REST controllers (`auth`, `feeds`, `user`)
-- `utils/socket.js`: Socket.IO setup for real-time updates
+- `utils/socket.ts`: Socket.IO setup for real-time updates
 
-This code is **not active**. The routes and the socket initialisation are commented out in [app.js](app.js), so it is not used by the running application. Only `controllers/upload.js` is still used, for the image upload endpoint.
+This code is **not active**. The routes and the socket initialisation are commented out in [app.ts](app.ts), so it is not used by the running application. Only `controllers/upload.ts` is still used, for the image upload endpoint.
 
 ## Known limitations
 
@@ -140,14 +172,16 @@ The project includes tests for some key aspects, **just to show** how they can b
 
 | Test file | What it shows |
 |---|---|
-| [middleware/is-auth.test.js](middleware/is-auth.test.js) | Unit testing the REST auth middleware with mocks and spies |
-| [models/user.test.js](models/user.test.js) | Mongoose model validation, default values and unique email |
-| [routes/auth.test.js](routes/auth.test.js) | HTTP testing of the REST signup route with Supertest |
-| [graphql/resolvers/auth.resolvers.test.js](graphql/resolvers/auth.resolvers.test.js) | Testing the GraphQL signup mutation with Apollo Server's `executeOperation` |
+| [middleware/is-auth.test.ts](middleware/is-auth.test.ts) | Unit testing the REST auth middleware with mocks and spies |
+| [models/user.test.ts](models/user.test.ts) | Mongoose model validation, default values and unique email |
+| [routes/auth.test.ts](routes/auth.test.ts) | HTTP testing of the REST signup route with Supertest |
+| [graphql/resolvers/auth.resolvers.test.ts](graphql/resolvers/auth.resolvers.test.ts) | Testing the GraphQL signup mutation with Apollo Server's `executeOperation` |
 
 ```bash
 npm test         # Vitest with a coverage report (watch mode in an interactive terminal)
 ```
+
+The tests in `routes/auth.test.ts` currently fail: the REST routes they call are commented out in [app.ts](app.ts).
 
 Tests use an in-memory MongoDB (`mongodb-memory-server`), so your real database is not touched. The first run may take longer because it downloads a MongoDB binary.
 
